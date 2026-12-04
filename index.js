@@ -1,26 +1,17 @@
-import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI } from '@google/genai';
 import Parser from 'rss-parser';
+import { getSupabase } from './lib/node.js';
 
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const supabaseKey =
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_KEY ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY;
 const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-
-if (!supabaseUrl || !supabaseKey) {
-  console.error('Missing SUPABASE_URL or Supabase key (SUPABASE_ANON_KEY / SUPABASE_KEY / SUPABASE_SERVICE_ROLE_KEY).');
-  process.exit(1);
-}
-
 if (!geminiKey) {
   console.error('Missing GEMINI_API_KEY (or GOOGLE_API_KEY).');
   process.exit(1);
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const supabase = getSupabase();
 const ai = new GoogleGenAI({ apiKey: geminiKey });
+const SENTIMENT_MODELS = (process.env.GEMINI_SENTIMENT_MODELS || 'gemini-3.5-flash-lite,gemini-3.8-flash')
+  .split(',').map(s => s.trim()).filter(Boolean);
 const parser = new Parser({
   timeout: 10000,
   headers: {
@@ -57,9 +48,16 @@ function isRelevantToOil(title = '', source = '') {
     'oil', 'crude', 'wti', 'brent', 'opec', 'petroleum', 'refinery', 'gasoline',
     'diesel', 'energy', 'pipeline', 'tanker', 'hormuz', 'red sea', 'middle east',
     'iran', 'iraq', 'saudi', 'russia', 'ukraine', 'libya', 'venezuela', 'sanction',
-    'drilling', 'shale', 'barrel', 'eia', 'api', 'inventory', 'inventories', 'fed', 'inflation'
+    'drilling', 'shale', 'barrel', 'barrels', 'eia', 'api', 'inventory', 'inventories', 'fed', 'inflation',
+    'refineries', 'pipelines', 'tankers', 'sanctions', 'opec+'
   ];
-  return keywords.some(k => t.includes(k));
+  return keywords.some(k => hasTerm(t, k));
+}
+
+// Whole-word / phrase match, so 'api' doesn't match "capital" and 'fed' doesn't match "feeding"
+function hasTerm(text, term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(text);
 }
 
 function clampScore(num) {
@@ -70,7 +68,7 @@ function clampScore(num) {
 function heuristicOilScore(title = '') {
   const t = title.toLowerCase();
   const bullishTerms = [
-    'surge', 'rises', 'rise', 'rally', 'attack', 'strike', 'disruption', 'shortage',
+    'surge', 'surges', 'rises', 'rise', 'rally', 'rallies', 'attacks', 'attack', 'strike', 'disruption', 'shortage',
     'shortages', 'cut', 'cuts', 'opec+', 'sanction', 'sanctions', 'tight', 'buying spree',
     'draw', 'geopolitical', 'security risk', 'security risks', 'conflict', 'threat', 'threats',
     'blockade', 'outage', 'derail', 'rebound', 'boost', 'stimulus'
@@ -83,10 +81,10 @@ function heuristicOilScore(title = '') {
 
   let score = 0;
   for (const term of bullishTerms) {
-    if (t.includes(term)) score += 0.25;
+    if (hasTerm(t, term)) score += 0.25;
   }
   for (const term of bearishTerms) {
-    if (t.includes(term)) score -= 0.25;
+    if (hasTerm(t, term)) score -= 0.25;
   }
   return clampScore(score);
 }
@@ -111,7 +109,7 @@ Headlines:
 ${numberedList}
 `;
 
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  const models = SENTIMENT_MODELS;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -217,6 +215,7 @@ async function runPipeline() {
         title: art.title,
         url: art.url,
         source: art.source,
+        category: art.category,
         published_at: art.published_at,
         sentiment_score
       });

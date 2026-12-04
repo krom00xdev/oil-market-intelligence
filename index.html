@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Oil Market Intelligence & Trade Execution</title>
+  <title>AI Oil Market Intelligence &amp; Signals</title>
+  <meta name="description" content="Experimental dashboard: WTI & Brent prices, AI-scored energy news sentiment, and a transparent, simulated track record of AI trade ideas." />
+  <meta property="og:title" content="AI Oil Market Intelligence & Signals" />
+  <meta property="og:description" content="WTI & Brent news sentiment, AI trade ideas and a transparent simulated track record. Experimental — not investment advice." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://krom00xdev.github.io/oil-market-intelligence/" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛢️</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -14,49 +21,58 @@
 <body class="min-h-screen p-4 md:p-8">
 
   <div class="max-w-7xl mx-auto space-y-6">
+    <!-- Experimental banner -->
+    <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-300">
+      ⚠️ Experimental research project. All results are <strong>simulated</strong> — no real money is traded. Nothing here is investment advice.
+      <a href="#disclaimer" class="underline hover:text-amber-200">Read the full disclaimer</a>.
+    </div>
+
     <!-- Header -->
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-gray-800">
       <div>
         <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
-          AI Oil Market Intelligence & Signals
+          AI Oil Market Intelligence &amp; Signals
         </h1>
-        <p class="text-sm text-gray-400 mt-1">Real-time sentiment aggregation, predictive models & MetaTrader execution bridge</p>
+        <p class="text-sm text-gray-400 mt-1">News sentiment scoring, AI trade ideas, and a transparent simulated track record for WTI &amp; Brent</p>
       </div>
-      <div class="flex items-center gap-3">
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          ● System Live
+      <div class="flex flex-col items-start md:items-end gap-1">
+        <span id="system-status" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-500/10 text-gray-400 border border-gray-500/20">
+          ● Checking…
         </span>
+        <span id="last-updated" class="text-xs text-gray-500"></span>
       </div>
     </header>
 
     <!-- Top Market Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">WTI Crude Spot</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">WTI Crude <span class="normal-case font-normal text-gray-500">· front-month futures</span></h3>
         <p id="wti-price" class="text-3xl font-extrabold mt-2 text-white">--</p>
-        <p id="wti-change" class="text-sm text-emerald-400 mt-1">-- (24h)</p>
+        <p id="wti-change" class="text-sm text-gray-400 mt-1">--</p>
+        <p id="wti-time" class="text-xs text-gray-500 mt-1"></p>
       </div>
 
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Brent Crude Spot</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Brent Crude <span class="normal-case font-normal text-gray-500">· front-month futures</span></h3>
         <p id="brent-price" class="text-3xl font-extrabold mt-2 text-white">--</p>
-        <p id="brent-change" class="text-sm text-emerald-400 mt-1">-- (24h)</p>
+        <p id="brent-change" class="text-sm text-gray-400 mt-1">--</p>
+        <p id="brent-time" class="text-xs text-gray-500 mt-1"></p>
       </div>
 
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Average Sentiment Score</h3>
-        <p id="sentiment-score" class="text-3xl font-extrabold mt-2 text-blue-400">+0.00</p>
-        <p id="market-bias" class="text-sm text-gray-300 mt-1">Bias: <span class="text-gray-400 font-semibold">Neutral</span></p>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">News Sentiment <span class="normal-case font-normal text-gray-500">· last 20 headlines</span></h3>
+        <p id="sentiment-score" class="text-3xl font-extrabold mt-2 text-blue-400">--</p>
+        <p id="market-bias" class="text-sm text-gray-300 mt-1">Bias: <span class="text-gray-400 font-semibold">--</span></p>
       </div>
     </div>
 
-    <!-- Live TradingView Chart Widget with Dropdown Selector -->
+    <!-- Live TradingView Chart -->
     <div class="glass-card p-6 rounded-2xl">
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
-        <h2 id="chart-title" class="text-lg font-bold text-white">Live WTI Crude (USOIL) Technical Chart</h2>
+        <h2 id="chart-title" class="text-lg font-bold text-white">WTI Crude (USOIL) Chart</h2>
         <div class="flex items-center gap-2">
-          <label for="chart-symbol-select" class="text-xs text-gray-400 uppercase font-semibold">Select Benchmark:</label>
-          <select id="chart-symbol-select" onchange="updateChartSymbol(this.value)" class="bg-gray-900 border border-gray-700 text-white text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-500">
+          <label for="chart-symbol-select" class="text-xs text-gray-400 uppercase font-semibold">Benchmark:</label>
+          <select id="chart-symbol-select" class="bg-gray-900 border border-gray-700 text-white text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-500">
             <option value="TVC:USOIL">WTI Crude (USOIL)</option>
             <option value="TVC:UKOIL">Brent Crude (UKOIL)</option>
           </select>
@@ -67,73 +83,71 @@
       </div>
     </div>
 
-    <!-- AI Experimental Trade Signals -->
+    <!-- Today's signals -->
     <div class="glass-card p-6 rounded-2xl">
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6">
         <div>
-          <h2 class="text-lg font-bold text-white">AI Experimental Trade Signals & Execution Log</h2>
-          <p class="text-xs text-gray-400">Algorithmic limit orders, risk parameters, and MT5 bridge sync</p>
+          <h2 class="text-lg font-bold text-white">Today's AI Trade Ideas</h2>
+          <p class="text-xs text-gray-400">One idea per benchmark per day (UTC). Evaluated automatically against hourly prices after the day ends.</p>
         </div>
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-          Experimental Track Record Active
+          Paper trading only
         </span>
       </div>
-
-      <div id="signals-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <!-- Rendered dynamically -->
+      <div id="signals-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <p class="text-sm text-gray-400">Loading…</p>
       </div>
     </div>
 
-    <!-- Live Analyzed News Feed -->
+    <!-- News Feed -->
     <div class="glass-card p-6 rounded-2xl">
-      <h2 class="text-lg font-bold text-white mb-4">Live Analyzed Energy & Geopolitical News Feed</h2>
+      <h2 class="text-lg font-bold text-white mb-1">Energy &amp; Geopolitical News Feed</h2>
+      <p class="text-xs text-gray-400 mb-4">Each headline is scored by AI from −1 (bearish for oil) to +1 (bullish for oil).</p>
       <div id="news-container" class="space-y-3">
-        <p class="text-sm text-gray-400">Loading latest energy intelligence...</p>
+        <p class="text-sm text-gray-400">Loading latest energy news…</p>
       </div>
     </div>
 
-    <!-- 7-Day $1,000 -> $1,100 Capital Challenge Case Study -->
+    <!-- 7-day rolling simulation -->
     <div class="glass-card p-6 rounded-2xl border border-emerald-500/20">
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
         <div>
           <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            7-Day Live Case Study • 2% Compounding Risk
+            Rolling 7-day simulation • 1% risk per idea
           </span>
-          <h2 class="text-lg font-bold text-white mt-2">$1,000 → $1,100 (+10%) Weekly Capital Model</h2>
-          <p class="text-xs text-gray-400">Dynamic position sizing (2% risk/trade, ~1:2.3 R:R) driven by news sentiment & price signals</p>
+          <h2 class="text-lg font-bold text-white mt-2">$1,000 Paper Account — Last 7 Days</h2>
+          <p class="text-xs text-gray-400">What a $1,000 account would show if it had followed every evaluated idea in the last 7 days, risking 1% of equity on each (≈2%/day across WTI + Brent). Includes an assumed $0.05/bbl spread. Benchmark: +10%.</p>
         </div>
         <div class="text-left md:text-right">
-          <p class="text-xs text-gray-400 uppercase">Current Simulated Equity</p>
-          <p id="challenge-equity" class="text-3xl font-extrabold text-emerald-400">$1,000.00</p>
-          <p id="challenge-pnl" class="text-xs text-gray-300 mt-0.5">Net P&L: $0.00 (0.0% / +10.0% Goal)</p>
+          <p class="text-xs text-gray-400 uppercase">Simulated Equity</p>
+          <p id="challenge-equity" class="text-3xl font-extrabold text-gray-300">--</p>
+          <p id="challenge-pnl" class="text-xs text-gray-300 mt-0.5"></p>
         </div>
       </div>
 
-      <!-- Progress Bar toward $1,100 -->
       <div class="w-full bg-gray-900 rounded-full h-3 border border-gray-800 overflow-hidden">
         <div id="challenge-progress-bar" class="bg-gradient-to-r from-blue-500 to-emerald-400 h-3 rounded-full transition-all duration-500" style="width: 0%;"></div>
       </div>
-      <div class="flex justify-between text-xs text-gray-400 mt-2">
+      <div class="flex flex-col md:flex-row md:justify-between gap-1 text-xs text-gray-400 mt-2">
         <span>Start: $1,000.00</span>
-        <span id="challenge-next-size" class="text-blue-400 font-medium">Next Trade Size: ~44 bbl (0.04 lots) • Risk $20.00</span>
-        <span>Target: $1,100.00 (+$100)</span>
+        <span id="challenge-next-size" class="text-blue-400 font-medium"></span>
+        <span>Benchmark: $1,100.00 (+10%)</span>
       </div>
     </div>
 
-    <!-- Historical Execution Log & Success Metrics -->
+    <!-- Track record -->
     <div class="glass-card p-6 rounded-2xl">
-      <div class="flex flex-wrap items-center justify-between mb-4 gap-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between mb-4 gap-4">
         <div>
-          <h3 class="text-md font-semibold text-white">Historical Execution Log & Success Metrics</h3>
-          <p class="text-xs text-gray-400">Automated evaluation based on actual price movement vs entry targets</p>
+          <h3 class="text-md font-semibold text-white">All-Time Track Record</h3>
+          <p class="text-xs text-gray-400">Fill, stop-loss and take-profit checked hour by hour. If both are hit in the same hour, it counts as a loss.</p>
         </div>
-        <div class="flex items-center gap-3">
-          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800 text-xs">
-            <span class="text-gray-400">Total Predictions:</span> <span id="metric-total" class="font-bold text-white">0</span>
-          </div>
-          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800 text-xs">
-            <span class="text-gray-400">Success Rate:</span> <span id="metric-winrate" class="font-bold text-emerald-400">0%</span>
-          </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Closed trades:</span> <span id="metric-total" class="font-bold text-white">0</span></div>
+          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Win rate:</span> <span id="metric-winrate" class="font-bold text-white">–</span></div>
+          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Avg result:</span> <span id="metric-avgr" class="font-bold text-white">–</span></div>
+          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Max drawdown:</span> <span id="metric-dd" class="font-bold text-white">–</span></div>
+          <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Not filled:</span> <span id="metric-nofill" class="font-bold text-white">0</span></div>
         </div>
       </div>
 
@@ -141,349 +155,268 @@
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-gray-800 text-xs text-gray-400 uppercase">
-              <th class="py-3 px-4">Date</th>
-              <th class="py-3 px-4">Symbol</th>
-              <th class="py-3 px-4">Action</th>
-              <th class="py-3 px-4">Entry ($)</th>
-              <th class="py-3 px-4">Stop Loss ($)</th>
-              <th class="py-3 px-4">Take Profit ($)</th>
-              <th class="py-3 px-4">Status / Outcome</th>
+              <th class="py-3 px-3">Date</th>
+              <th class="py-3 px-3">Symbol</th>
+              <th class="py-3 px-3">Action</th>
+              <th class="py-3 px-3">Entry</th>
+              <th class="py-3 px-3">Stop</th>
+              <th class="py-3 px-3">Target</th>
+              <th class="py-3 px-3">Exit</th>
+              <th class="py-3 px-3">Result</th>
+              <th class="py-3 px-3">Source</th>
+              <th class="py-3 px-3">Status</th>
             </tr>
           </thead>
           <tbody id="history-table" class="text-sm text-gray-300 divide-y divide-gray-800">
-            <!-- Rendered dynamically -->
+            <tr><td colspan="10" class="py-4 text-center text-gray-500">Loading…</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
+    <!-- Methodology + disclaimer -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
+        <h3 class="text-sm font-semibold text-white">How it works</h3>
+        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from public RSS feeds, and scores each headline with an AI model.</p>
+        <p>Once per weekday, an AI model proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
+        <p>After the day ends (UTC), each idea is checked against real hourly prices. Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
+        <p>The chart is a third-party TradingView CFD feed and may differ slightly from the futures prices used for evaluation.</p>
+      </div>
+      <div id="disclaimer" class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2 border border-rose-500/20">
+        <h3 class="text-sm font-semibold text-white">Risk disclaimer</h3>
+        <p>This site is an experimental research and education project. It does <strong>not</strong> provide investment advice, recommendations, or a solicitation to buy or sell any financial instrument.</p>
+        <p>All performance shown is <strong>hypothetical and simulated</strong>. Simulated results have inherent limitations: they do not account for real slippage, liquidity, swaps, broker fees, or execution delays. Past performance — real or simulated — is not a reliable indicator of future results.</p>
+        <p>Trading oil futures and CFDs is highly speculative and leveraged. You can lose more than your initial deposit. Only trade with money you can afford to lose, and consult a licensed financial adviser before making investment decisions.</p>
+        <p>AI-generated content can be wrong. News scores are automated and may misread headlines.</p>
+      </div>
+    </div>
+
+    <footer class="text-center text-xs text-gray-600 pb-4">
+      Data: Yahoo Finance (prices), public RSS feeds (news), TradingView (chart). ·
+      <a href="https://github.com/krom00xdev/oil-market-intelligence" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-400">Source code</a>
+    </footer>
   </div>
 
-  <!-- TradingView Library Script -->
   <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 
-  <script>
+  <script type="module">
+    import { CHALLENGE, SYMBOLS, simulateEquity, windowStart, utcDateStr } from './shared/model.js';
+
     const SUPABASE_URL = "https://miecimhjygvllobwwsnb.supabase.co";
+    // Publishable (read-only) key. Write access is blocked by Row Level Security.
     const SUPABASE_ANON_KEY = "sb_publishable_SyS5PQKnMchbbVtxCoU-Bg_9MJV5eHN";
+    const STALE_HOURS = 4;
 
-    let supabaseClient = null;
-    if (SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 10 && window.supabase) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- safety helpers ----------
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safeUrl = (u) => { try { const x = new URL(u); return ['http:', 'https:'].includes(x.protocol) ? x.href : '#'; } catch { return '#'; } };
+    const money = (n) => Number.isFinite(Number(n)) ? `$${Number(n).toFixed(2)}` : '–';
+    const signed = (n, d = 2) => `${n >= 0 ? '+' : ''}${Number(n).toFixed(d)}`;
+
+    function timeAgo(iso) {
+      if (!iso) return '';
+      const mins = Math.round((Date.now() - Date.parse(iso)) / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return `${mins} min ago`;
+      const h = Math.round(mins / 60);
+      if (h < 48) return `${h} h ago`;
+      return `${Math.round(h / 24)} days ago`;
     }
+    const fmtDateTime = (iso) => iso ? new Date(iso).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
-    function renderTradingViewChart(symbol) {
-      const container = document.getElementById('tradingview_widget_wrapper');
-      container.innerHTML = '';
-
-      const widgetDiv = document.createElement('div');
-      widgetDiv.id = 'tradingview_active_chart';
-      widgetDiv.style.height = '100%';
-      container.appendChild(widgetDiv);
-
+    // ---------- chart ----------
+    function renderChart(symbol) {
+      const wrap = $('tradingview_widget_wrapper');
+      wrap.innerHTML = '<div id="tradingview_active_chart" style="height:100%"></div>';
+      if (!window.TradingView) { wrap.innerHTML = '<p class="text-sm text-gray-500 p-4">Chart unavailable.</p>'; return; }
       new TradingView.widget({
-        "autosize": true,
-        "symbol": symbol,
-        "interval": "60",
-        "timezone": "Etc/UTC",
-        "theme": "dark",
-        "style": "1",
-        "locale": "en",
-        "toolbar_bg": "#f1f3f6",
-        "enable_publishing": false,
-        "hide_side_toolbar": false,
-        "container_id": "tradingview_active_chart"
+        autosize: true, symbol, interval: '60', timezone: 'Etc/UTC', theme: 'dark', style: '1',
+        locale: 'en', enable_publishing: false, hide_side_toolbar: false, container_id: 'tradingview_active_chart',
       });
+      $('chart-title').textContent = symbol === 'TVC:UKOIL' ? 'Brent Crude (UKOIL) Chart' : 'WTI Crude (USOIL) Chart';
+    }
+    $('chart-symbol-select').addEventListener('change', (e) => renderChart(e.target.value));
 
-      const titleEl = document.getElementById('chart-title');
-      if (symbol === 'TVC:UKOIL') {
-        titleEl.innerText = "Live Brent Crude (UKOIL) Technical Chart";
+    // ---------- status badge ----------
+    function setStatus(latestIso) {
+      const el = $('system-status');
+      const base = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ';
+      if (!latestIso) {
+        el.className = base + 'bg-rose-500/10 text-rose-400 border-rose-500/20'; el.textContent = '● No data';
+        return;
+      }
+      const ageH = (Date.now() - Date.parse(latestIso)) / 3600000;
+      if (ageH <= STALE_HOURS) {
+        el.className = base + 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'; el.textContent = '● Pipeline running';
       } else {
-        titleEl.innerText = "Live WTI Crude (USOIL) Technical Chart";
+        el.className = base + 'bg-amber-500/10 text-amber-400 border-amber-500/20'; el.textContent = '● Data delayed';
       }
+      $('last-updated').textContent = `Last update: ${fmtDateTime(latestIso)} (${timeAgo(latestIso)})`;
     }
 
-    function updateChartSymbol(symbol) {
-      renderTradingViewChart(symbol);
-    }
-
-    async function loadDashboardData() {
-      let wtiPriceVal = 89.62;
-      let wtiChangeVal = 0.36;
-      let brentPriceVal = 95.72;
-      let brentChangeVal = 0.45;
-      let allPrices = [];
-
-      if (supabaseClient) {
-        try {
-          const { data: prices } = await supabaseClient
-            .from('oil_prices')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(500);
-
-          if (prices && prices.length > 0) {
-            allPrices = prices;
-            const wti = prices.find(p => ['WTI', 'wti', 'CL=F', 'USOIL'].includes(String(p.symbol).trim()));
-            const brent = prices.find(p => ['BRENT', 'brent', 'BZ=F', 'UKOIL'].includes(String(p.symbol).trim()));
-
-            if (wti) {
-              wtiPriceVal = Number(wti.price);
-              wtiChangeVal = Number(wti.change_24h || 0);
-            }
-            if (brent) {
-              brentPriceVal = Number(brent.price);
-              brentChangeVal = Number(brent.change_24h || 0);
-            }
-          }
-        } catch (err) {
-          console.warn("Supabase prices fetch warning:", err);
+    // ---------- prices ----------
+    async function loadPrices() {
+      const latest = {};
+      for (const sym of Object.keys(SYMBOLS)) {
+        const { data } = await sb.from('oil_prices').select('symbol, price, change_24h, created_at')
+          .eq('symbol', sym).order('created_at', { ascending: false }).limit(1);
+        latest[sym] = data?.[0] || null;
+      }
+      for (const [sym, prefix] of [['WTI', 'wti'], ['BRENT', 'brent']]) {
+        const row = latest[sym];
+        if (!row) { $(`${prefix}-price`).textContent = 'No data yet'; $(`${prefix}-change`).textContent = ''; continue; }
+        $(`${prefix}-price`).textContent = money(row.price);
+        const ch = row.change_24h;
+        const chEl = $(`${prefix}-change`);
+        if (ch === null || ch === undefined) { chEl.textContent = 'Daily change: –'; chEl.className = 'text-sm text-gray-400 mt-1'; }
+        else {
+          const pct = (Number(ch) / (Number(row.price) - Number(ch))) * 100;
+          chEl.textContent = `${signed(Number(ch))} (${signed(pct)}%) vs previous close`;
+          chEl.className = `text-sm mt-1 ${ch >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
         }
+        $(`${prefix}-time`).textContent = `Updated ${timeAgo(row.created_at)}`;
       }
+      const times = Object.values(latest).filter(Boolean).map(r => r.created_at).sort();
+      return times.at(-1) || null;
+    }
 
-      document.getElementById('wti-price').innerText = `$${wtiPriceVal.toFixed(2)}`;
-      document.getElementById('wti-change').innerText = `${wtiChangeVal >= 0 ? '+' : ''}$${wtiChangeVal.toFixed(2)} (24h)`;
-      document.getElementById('brent-price').innerText = `$${brentPriceVal.toFixed(2)}`;
-      document.getElementById('brent-change').innerText = `${brentChangeVal >= 0 ? '+' : ''}$${brentChangeVal.toFixed(2)} (24h)`;
+    // ---------- news ----------
+    async function loadNews() {
+      const { data } = await sb.from('oil_news').select('title, url, source, category, published_at, sentiment_score, created_at')
+        .order('published_at', { ascending: false }).limit(20);
+      const items = data || [];
+      const box = $('news-container');
+      if (!items.length) { box.innerHTML = '<p class="text-sm text-gray-400">No news articles yet.</p>'; return null; }
 
-      const signalsContainer = document.getElementById('signals-container');
-      const historyTable = document.getElementById('history-table');
+      const avg = items.reduce((s, i) => s + Number(i.sentiment_score || 0), 0) / items.length;
+      const scoreEl = $('sentiment-score');
+      scoreEl.textContent = signed(avg);
+      scoreEl.className = `text-3xl font-extrabold mt-2 ${avg > 0.08 ? 'text-emerald-400' : avg < -0.08 ? 'text-rose-400' : 'text-blue-400'}`;
+      const label = avg > 0.25 ? 'Strongly Bullish' : avg > 0.08 ? 'Moderately Bullish' : avg < -0.25 ? 'Strongly Bearish' : avg < -0.08 ? 'Moderately Bearish' : 'Neutral';
+      const color = avg > 0.08 ? 'text-emerald-400' : avg < -0.08 ? 'text-rose-400' : 'text-gray-400';
+      $('market-bias').innerHTML = `Bias: <span class="${color} font-semibold">${label}</span>`;
 
-      signalsContainer.innerHTML = '';
-      historyTable.innerHTML = '';
+      box.innerHTML = items.slice(0, 8).map(item => {
+        const s = Number(item.sentiment_score || 0);
+        const cls = s > 0.1 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                  : s < -0.1 ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' : 'text-gray-400 bg-gray-800/50 border-gray-700';
+        return `
+          <div class="p-4 rounded-xl bg-gray-900/60 border border-gray-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <div>
+              <a href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer" class="font-semibold text-white hover:text-blue-400 transition text-sm">${esc(item.title)}</a>
+              <p class="text-xs text-gray-400 mt-1">${esc(item.source)}${item.category ? ' · ' + esc(item.category) : ''} · ${esc(fmtDateTime(item.published_at))}</p>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border ${cls}">Score: ${signed(s)}</span>
+          </div>`;
+      }).join('');
 
-      let signals = [];
-      if (supabaseClient) {
-        try {
-          const { data } = await supabaseClient
-            .from('trade_signals')
-            .select('*')
-            .order('target_date', { ascending: false });
-          if (data) signals = data;
-        } catch (e) {}
-      }
+      return items.map(i => i.created_at).filter(Boolean).sort().at(-1) || null;
+    }
 
-      if (signals.length > 0) {
-        const todayStr = new Date().toISOString().split('T')[0];
-        let totalClosed = 0;
-        let successfulCount = 0;
-        const spreadBuffer = 0.05;
+    // ---------- signals ----------
+    const STATUS_STYLE = {
+      ACTIVE:       ['Active', 'bg-amber-500/20 text-amber-400 border border-amber-500/30'],
+      SUCCESSFUL:   ['Win', 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold'],
+      UNSUCCESSFUL: ['Loss', 'bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold'],
+      NOT_FILLED:   ['Not filled', 'bg-gray-700/40 text-gray-400 border border-gray-600'],
+      NO_DATA:      ['No data', 'bg-gray-700/40 text-gray-500 border border-gray-700'],
+      INVALID:      ['Invalid', 'bg-gray-700/40 text-gray-500 border border-gray-700'],
+    };
+    const sourceBadge = (src) => String(src || 'AI').toUpperCase() === 'FALLBACK'
+      ? '<span class="px-2 py-0.5 rounded text-xs bg-gray-700/50 text-gray-300 border border-gray-600" title="Rule-based backup, used when the AI model was unavailable">Fallback</span>'
+      : '<span class="px-2 py-0.5 rounded text-xs bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">AI</span>';
 
-        signals.forEach(sig => {
-          let statusDisplay = sig.status;
-          let statusBadgeClass = "bg-amber-500/20 text-amber-400 border border-amber-500/30";
-          sig._evaluatedSuccess = false;
+    async function loadSignals() {
+      const { data, error } = await sb.from('trade_signals').select('*')
+        .order('target_date', { ascending: false }).order('symbol').limit(500);
+      const signals = error ? [] : (data || []);
+      const today = utcDateStr();
 
-          if (sig.target_date < todayStr) {
-            totalClosed++;
-            let isSuccess = false;
-
-            if (sig.status === 'SUCCESSFUL') {
-              isSuccess = true;
-            } else if (sig.status === 'UNSUCCESSFUL') {
-              isSuccess = false;
-            } else {
-              const isBrent = String(sig.symbol).toUpperCase().includes('BRENT');
-              const symMatchFn = (p) => isBrent
-                ? ['BRENT', 'brent', 'BZ=F', 'UKOIL'].includes(String(p.symbol).trim())
-                : ['WTI', 'wti', 'CL=F', 'USOIL'].includes(String(p.symbol).trim());
-
-              const targetMs = new Date(`${sig.target_date}T12:00:00Z`).getTime();
-              const daySnaps = allPrices
-                .filter(p => {
-                  if (!symMatchFn(p) || !p.created_at) return false;
-                  const pDateStr = p.created_at.split('T')[0];
-                  if (pDateStr === sig.target_date) return true;
-                  const diffHours = Math.abs(new Date(p.created_at).getTime() - targetMs) / (1000 * 60 * 60);
-                  return diffHours <= 12;
-                })
-                .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-              const entry = Number(sig.entry_price);
-              const tp = Number(sig.take_profit);
-              const sl = Number(sig.stop_loss);
-              const actionStr = String(sig.action).toUpperCase();
-              const isBuy = actionStr.includes('BUY');
-
-              if (daySnaps.length > 0) {
-                const pricesOnly = daySnaps.map(p => Number(p.price));
-                const dayHigh = Math.max(...pricesOnly);
-                const dayLow = Math.min(...pricesOnly);
-                const dayClose = pricesOnly[pricesOnly.length - 1];
-
-                if (isBuy) {
-                  const hitTP = tp > entry && dayHigh >= tp;
-                  const hitSL = sl < entry && dayLow <= sl;
-                  if (hitTP && !hitSL) {
-                    isSuccess = true;
-                  } else if (hitSL && !hitTP) {
-                    isSuccess = false;
-                  } else {
-                    isSuccess = (dayClose - entry) > spreadBuffer;
-                  }
-                } else {
-                  const hitTP = tp < entry && dayLow <= tp;
-                  const hitSL = sl > entry && dayHigh >= sl;
-                  if (hitTP && !hitSL) {
-                    isSuccess = true;
-                  } else if (hitSL && !hitTP) {
-                    isSuccess = false;
-                  } else {
-                    isSuccess = (entry - dayClose) > spreadBuffer;
-                  }
-                }
-              } else {
-                const refPrice = isBrent ? brentPriceVal : wtiPriceVal;
-                isSuccess = isBuy ? (refPrice - entry) > spreadBuffer : (entry - refPrice) > spreadBuffer;
-              }
-            }
-
-            sig._evaluatedSuccess = isSuccess;
-
-            if (isSuccess) {
-              statusDisplay = "SUCCESSFUL";
-              statusBadgeClass = "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold";
-              successfulCount++;
-            } else {
-              statusDisplay = "UNSUCCESSFUL";
-              statusBadgeClass = "bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold";
-            }
-          }
-
-          if (sig.target_date >= todayStr) {
-            signalsContainer.innerHTML += `
-              <div class="bg-gray-900/60 p-4 rounded-xl border border-gray-800">
-                <div class="flex justify-between items-center mb-2">
-                  <span class="font-bold text-white">${sig.symbol} (${sig.target_date})</span>
-                  <span class="px-2 py-0.5 rounded text-xs font-semibold ${sig.action.includes('BUY') ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${sig.action}</span>
-                </div>
-                <div class="grid grid-cols-3 gap-2 text-xs text-gray-300 mt-2">
-                  <div>Entry: <span class="font-bold text-white">$${sig.entry_price}</span></div>
-                  <div>SL: <span class="font-bold text-rose-400">$${sig.stop_loss}</span></div>
-                  <div>TP: <span class="font-bold text-emerald-400">$${sig.take_profit}</span></div>
-                </div>
-                <p class="text-xs text-gray-400 mt-2 italic">${sig.reasoning || ''}</p>
+      // Today's ideas
+      const todays = signals.filter(s => String(s.target_date) === today);
+      $('signals-container').innerHTML = todays.length ? todays.map(sig => {
+        const buy = String(sig.action).toUpperCase().includes('BUY');
+        return `
+          <div class="bg-gray-900/60 p-4 rounded-xl border border-gray-800">
+            <div class="flex justify-between items-center mb-2 gap-2">
+              <span class="font-bold text-white">${esc(sig.symbol)} <span class="text-xs text-gray-500 font-normal">${esc(sig.target_date)}</span></span>
+              <div class="flex gap-2">${sourceBadge(sig.signal_source)}
+                <span class="px-2 py-0.5 rounded text-xs font-semibold ${buy ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${esc(sig.action)}</span>
               </div>
-            `;
-          }
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs text-gray-300 mt-2">
+              <div>Entry: <span class="font-bold text-white">${money(sig.entry_price)}</span></div>
+              <div>Stop: <span class="font-bold text-rose-400">${money(sig.stop_loss)}</span></div>
+              <div>Target: <span class="font-bold text-emerald-400">${money(sig.take_profit)}</span></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2 italic">${esc(sig.reasoning)}</p>
+          </div>`;
+      }).join('') : '<p class="text-sm text-gray-400 md:col-span-2">No trade ideas today (weekend, mixed evidence, or not generated yet).</p>';
 
-          historyTable.innerHTML += `
-            <tr>
-              <td class="py-3 px-4">${sig.target_date}</td>
-              <td class="py-3 px-4 font-semibold">${sig.symbol}</td>
-              <td class="py-3 px-4 ${sig.action.includes('BUY') ? 'text-emerald-400' : 'text-rose-400'}">${sig.action}</td>
-              <td class="py-3 px-4">$${sig.entry_price}</td>
-              <td class="py-3 px-4">$${sig.stop_loss}</td>
-              <td class="py-3 px-4">$${sig.take_profit}</td>
-              <td class="py-3 px-4"><span class="px-2.5 py-1 rounded text-xs ${statusBadgeClass}">${statusDisplay}</span></td>
-            </tr>
-          `;
-        });
+      // All-time stats
+      const all = simulateEquity(signals);
+      const notFilled = signals.filter(s => s.status === 'NOT_FILLED').length;
+      $('metric-total').textContent = all.trades;
+      $('metric-winrate').textContent = all.trades ? `${Math.round(all.winRate * 100)}% (${all.wins}/${all.trades})` : '–';
+      $('metric-avgr').textContent = all.trades ? `${signed(all.avgR)}R` : '–';
+      $('metric-dd').textContent = all.trades ? `${(all.maxDrawdown * 100).toFixed(1)}%` : '–';
+      $('metric-nofill').textContent = notFilled;
+      $('metric-avgr').className = `font-bold ${all.avgR > 0 ? 'text-emerald-400' : all.avgR < 0 ? 'text-rose-400' : 'text-white'}`;
 
-        document.getElementById('metric-total').innerText = totalClosed;
-        const winRate = totalClosed > 0 ? Math.round((successfulCount / totalClosed) * 100) : 0;
-        document.getElementById('metric-winrate').innerText = `${winRate}% (${successfulCount}/${totalClosed})`;
+      // History table
+      const rows = signals.slice(0, 100);
+      $('history-table').innerHTML = rows.length ? rows.map(sig => {
+        const [label, cls] = STATUS_STYLE[sig.status] || [sig.status, STATUS_STYLE.ACTIVE[1]];
+        const r = sig.pnl_r;
+        const hasR = r !== null && r !== undefined && ['SUCCESSFUL', 'UNSUCCESSFUL'].includes(sig.status);
+        const buy = String(sig.action).toUpperCase().includes('BUY');
+        return `
+          <tr>
+            <td class="py-3 px-3 whitespace-nowrap">${esc(sig.target_date)}</td>
+            <td class="py-3 px-3 font-semibold">${esc(sig.symbol)}</td>
+            <td class="py-3 px-3 ${buy ? 'text-emerald-400' : 'text-rose-400'}">${esc(sig.action)}</td>
+            <td class="py-3 px-3">${money(sig.entry_price)}</td>
+            <td class="py-3 px-3">${money(sig.stop_loss)}</td>
+            <td class="py-3 px-3">${money(sig.take_profit)}</td>
+            <td class="py-3 px-3">${sig.exit_price !== null && sig.exit_price !== undefined ? money(sig.exit_price) : '–'}</td>
+            <td class="py-3 px-3 ${hasR ? (r > 0 ? 'text-emerald-400' : 'text-rose-400') : 'text-gray-500'}">${hasR ? signed(Number(r)) + 'R' : '–'}</td>
+            <td class="py-3 px-3">${sourceBadge(sig.signal_source)}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-1 rounded text-xs whitespace-nowrap ${cls}" title="${esc(sig.outcome_note || '')}">${esc(label)}</span></td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="10" class="py-4 text-center text-gray-500">No trade ideas recorded yet.</td></tr>';
 
-        // Compute 7-Day $1,000 -> $1,100 Case Study Equity Curve (oldest to newest)
-        const startCapital = 1000.0;
-        const targetCapital = 1100.0;
-        const riskPct = 0.02;
-        let equity = startCapital;
+      // Rolling 7-day simulation
+      const from = windowStart();
+      const week = simulateEquity(signals.filter(s => String(s.target_date) >= from && String(s.target_date) < today));
+      const pnl = week.equity - CHALLENGE.START_CAPITAL;
+      const pct = (pnl / CHALLENGE.START_CAPITAL) * 100;
+      const eqEl = $('challenge-equity');
+      eqEl.textContent = money(week.equity);
+      eqEl.className = `text-3xl font-extrabold ${pnl > 0 ? 'text-emerald-400' : pnl < 0 ? 'text-rose-400' : 'text-gray-200'}`;
+      $('challenge-pnl').textContent = `Net: ${pnl >= 0 ? '+' : '−'}$${Math.abs(pnl).toFixed(2)} (${signed(pct, 1)}%) · ${week.trades} closed trade${week.trades === 1 ? '' : 's'}`;
+      $('challenge-progress-bar').style.width = `${Math.max(0, Math.min(100, (pnl / (CHALLENGE.TARGET_CAPITAL - CHALLENGE.START_CAPITAL)) * 100))}%`;
+      $('challenge-next-size').textContent = `Next idea risks ≈ $${(week.equity * CHALLENGE.RISK_PER_TRADE).toFixed(2)}`;
+    }
 
-        const chronologicalClosed = [...signals]
-          .filter(s => s.target_date < todayStr)
-          .sort((a, b) => a.target_date.localeCompare(b.target_date));
-
-        chronologicalClosed.forEach(sig => {
-          const riskDollars = equity * riskPct;
-          const entry = Number(sig.entry_price);
-          const sl = Number(sig.stop_loss);
-          const tp = Number(sig.take_profit);
-          const slDist = Math.abs(entry - sl) || 0.45;
-          const tpDist = Math.abs(tp - entry) || 1.05;
-          const rr = tpDist / slDist;
-
-          if (sig._evaluatedSuccess) {
-            equity += riskDollars * rr;
-          } else {
-            equity -= riskDollars;
-          }
-        });
-
-        const netPnl = equity - startCapital;
-        const pctGain = (netPnl / startCapital) * 100;
-        const progressPct = Math.max(0, Math.min(100, ((equity - startCapital) / (targetCapital - startCapital)) * 100));
-        const nextRisk = equity * riskPct;
-        const nextBarrels = Math.round(nextRisk / 0.45);
-        const nextLots = (nextBarrels / 1000).toFixed(2);
-
-        document.getElementById('challenge-equity').innerText = `$${equity.toFixed(2)}`;
-        document.getElementById('challenge-equity').className = `text-3xl font-extrabold ${equity >= startCapital ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('challenge-pnl').innerText = `Net P&L: ${netPnl >= 0 ? '+' : ''}$${netPnl.toFixed(2)} (${pctGain >= 0 ? '+' : ''}${pctGain.toFixed(1)}% / +10.0% Goal)`;
-        document.getElementById('challenge-progress-bar').style.width = `${progressPct}%`;
-        document.getElementById('challenge-next-size').innerText = `Next Trade Size: ~${nextBarrels} bbl (${nextLots} lots) • Risk $${nextRisk.toFixed(2)}`;
-
-        if (signalsContainer.innerHTML === '') {
-          signalsContainer.innerHTML = `<p class="text-sm text-gray-400 col-span-2">No active trade setups for today.</p>`;
-        }
-      } else {
-        signalsContainer.innerHTML = `<p class="text-sm text-gray-400 col-span-2">No active trade setups available yet.</p>`;
-        historyTable.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-gray-500">No historical records found.</td></tr>`;
-      }
-
-      let newsItems = [];
-      if (supabaseClient) {
-        try {
-          const { data } = await supabaseClient
-            .from('oil_news')
-            .select('*')
-            .order('published_at', { ascending: false })
-            .limit(20);
-          if (data) newsItems = data;
-        } catch (e) {}
-      }
-
-      const newsContainer = document.getElementById('news-container');
-      if (newsContainer) {
-        newsContainer.innerHTML = '';
-        if (newsItems && newsItems.length > 0) {
-          const avgScore = newsItems.reduce((sum, item) => sum + Number(item.sentiment_score || 0), 0) / newsItems.length;
-          const scoreEl = document.getElementById('sentiment-score');
-          const biasEl = document.getElementById('market-bias');
-          if (scoreEl) {
-            scoreEl.innerText = `${avgScore >= 0 ? '+' : ''}${avgScore.toFixed(2)}`;
-            scoreEl.className = `text-3xl font-extrabold mt-2 ${avgScore > 0.1 ? 'text-emerald-400' : avgScore < -0.1 ? 'text-rose-400' : 'text-blue-400'}`;
-          }
-          if (biasEl) {
-            const label = avgScore > 0.25 ? 'Strongly Bullish' : avgScore > 0.08 ? 'Moderately Bullish' : avgScore < -0.25 ? 'Strongly Bearish' : avgScore < -0.08 ? 'Moderately Bearish' : 'Neutral';
-            const color = avgScore > 0.08 ? 'text-emerald-400' : avgScore < -0.08 ? 'text-rose-400' : 'text-gray-400';
-            biasEl.innerHTML = `Bias: <span class="${color} font-semibold">${label}</span>`;
-          }
-
-          newsItems.slice(0, 6).forEach(item => {
-            let sentimentColor = 'text-gray-400 bg-gray-800/50';
-            if (item.sentiment_score > 0.1) sentimentColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-            else if (item.sentiment_score < -0.1) sentimentColor = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
-
-            newsContainer.innerHTML += `
-              <div class="p-4 rounded-xl bg-gray-900/60 border border-gray-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                <div>
-                  <a href="${item.url}" target="_blank" class="font-semibold text-white hover:text-blue-400 transition text-sm">${item.title}</a>
-                  <p class="text-xs text-gray-400 mt-1">${item.source} • ${new Date(item.published_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-xs font-medium border ${sentimentColor}">
-                  Score: ${item.sentiment_score > 0 ? '+' : ''}${Number(item.sentiment_score).toFixed(2)}
-                </span>
-              </div>
-            `;
-          });
-        } else {
-          newsContainer.innerHTML = `<p class="text-sm text-gray-400">No news articles found yet.</p>`;
-        }
+    // ---------- boot ----------
+    async function load() {
+      if (!sb) { setStatus(null); $('news-container').innerHTML = '<p class="text-sm text-rose-400">Could not connect to the database.</p>'; return; }
+      try {
+        const [priceTime, newsTime] = await Promise.all([loadPrices(), loadNews(), loadSignals()]);
+        setStatus([priceTime, newsTime].filter(Boolean).sort().at(-1) || null);
+      } catch (err) {
+        console.error(err);
+        setStatus(null);
       }
     }
 
-    renderTradingViewChart('TVC:USOIL');
-    loadDashboardData();
+    renderChart('TVC:USOIL');
+    load();
+    setInterval(load, 5 * 60 * 1000); // refresh every 5 minutes
   </script>
 </body>
 </html>

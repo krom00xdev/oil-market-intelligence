@@ -5,9 +5,23 @@ on:
   schedule:
     - cron: '0 */3 * * *'
 
+# Never run two pipelines at the same time
+concurrency:
+  group: oil-pipeline
+  cancel-in-progress: false
+
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      # Writes need the service_role key (the public key is read-only after supabase/setup.sql)
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      # Optional: barrels per 1.00 lot at your broker (default 1000)
+      LOT_SIZE_BBL: ${{ vars.LOT_SIZE_BBL }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -20,22 +34,17 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run Main Ingestion Pipeline
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-        run: node index.js
+      - name: 1. Collect prices
+        run: node prices.js
+        continue-on-error: true
 
-      - name: Run Predictive Model
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      - name: 2. Collect & score news
+        run: node index.js
+        continue-on-error: true
+
+      - name: 3. Evaluate finished signals
+        run: node evaluate.js
+        continue-on-error: true
+
+      - name: 4. Generate today's signals (once per day)
         run: node predict.js
