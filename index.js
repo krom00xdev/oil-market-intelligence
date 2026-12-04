@@ -261,8 +261,9 @@ async function runPipeline() {
   const newArticles = [];
   if (candidates.length) {
     const knownUrls = new Set();
-    for (let i = 0; i < candidates.length; i += 100) {
-      const urls = candidates.slice(i, i + 100).map(c => c.url);
+    for (let i = 0; i < candidates.length; i += 20) {
+      // small chunks: Google News URLs are long and the request URL has a size limit
+      const urls = candidates.slice(i, i + 20).map(c => c.url);
       const { data, error } = await supabase.from('oil_news').select('url').in('url', urls);
       if (error) { console.warn('URL lookup warning:', error.message); continue; }
       (data || []).forEach(r => knownUrls.add(r.url));
