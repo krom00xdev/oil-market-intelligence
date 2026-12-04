@@ -1,10 +1,10 @@
 // Step 3: close finished signals using real hourly prices and save the result.
 // A signal is evaluated once its target day (UTC) is over.
-import { getSupabase, fetchYahooChart } from './lib/node.js';
+import { getSupabase, fetchYahooChart, fetchCnbcBars } from './lib/node.js';
 import { SYMBOLS, evaluateSignal, normalizeSymbol, utcDateStr } from './shared/model.js';
 
 const supabase = getSupabase();
-const MAX_AGE_DAYS = 25; // hourly history available from Yahoo with range=1mo
+const MAX_AGE_DAYS = 9; // CNBC 5D range = 5-minute bars for about the last 10 days
 
 async function run() {
   const today = utcDateStr();
@@ -18,13 +18,18 @@ async function run() {
   if (error) { console.error('Could not load open signals:', error.message); process.exit(1); }
   if (!open?.length) { console.log('No signals to evaluate.'); return; }
 
-  // Download hourly bars once per symbol
+  // Download intraday bars once per symbol: CNBC 5-minute bars, Yahoo hourly as WTI backup
   const barsBySymbol = {};
   for (const [symbol, cfg] of Object.entries(SYMBOLS)) {
     try {
-      barsBySymbol[symbol] = (await fetchYahooChart(cfg.yahoo, { interval: '1h', range: '1mo' })).bars;
+      barsBySymbol[symbol] = await fetchCnbcBars(cfg.bars, '5D');
+      console.log(`${symbol}: ${barsBySymbol[symbol].length} five-minute bars from CNBC`);
     } catch (err) {
-      console.error(`Hourly data failed for ${symbol}:`, err.message);
+      console.warn(`CNBC bars failed for ${symbol}:`, err.message);
+      if (cfg.yahoo) {
+        try { barsBySymbol[symbol] = (await fetchYahooChart(cfg.yahoo, { interval: '1h', range: '1mo' })).bars; }
+        catch (e) { console.error(`Yahoo bars failed for ${symbol}:`, e.message); }
+      }
     }
   }
 
@@ -38,14 +43,15 @@ async function run() {
     const dayStart = Date.parse(`${sig.target_date}T00:00:00Z`);
     const dayEnd = dayStart + 86400000;
     const createdMs = sig.created_at ? Date.parse(sig.created_at) : dayStart;
-    // Only hourly bars that START after the signal was published (no look-back fills)
+    // Only bars that START after the signal was published (no look-back fills)
     const bars = allBars.filter(b => b.t >= dayStart && b.t < dayEnd && b.t >= createdMs);
 
     let result = evaluateSignal(sig, bars);
-    if (result.status === 'NO_DATA' && String(sig.target_date) >= cutoff) {
-      // Weekend/holiday or data not out yet — leave ACTIVE only if recent and day had no trading
+    if (result.status === 'NO_DATA') {
+      // Bars don't reach back that far yet (or the day had no trading): wait while recent
+      const coversDay = allBars[0]?.t <= dayStart;
       const anyLater = allBars.some(b => b.t >= dayEnd);
-      if (!anyLater) continue;
+      if (String(sig.target_date) >= cutoff && (!coversDay || !anyLater)) continue;
     }
 
     const { error: upErr } = await supabase

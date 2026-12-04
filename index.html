@@ -46,14 +46,14 @@
     <!-- Top Market Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">WTI Crude <span class="normal-case font-normal text-gray-500">· front-month futures</span></h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">WTI Crude <span class="normal-case font-normal text-gray-500">· USOIL</span></h3>
         <p id="wti-price" class="text-3xl font-extrabold mt-2 text-white">--</p>
         <p id="wti-change" class="text-sm text-gray-400 mt-1">--</p>
         <p id="wti-time" class="text-xs text-gray-500 mt-1"></p>
       </div>
 
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Brent Crude <span class="normal-case font-normal text-gray-500">· front-month futures</span></h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Brent Crude <span class="normal-case font-normal text-gray-500">· UKOIL</span></h3>
         <p id="brent-price" class="text-3xl font-extrabold mt-2 text-white">--</p>
         <p id="brent-change" class="text-sm text-gray-400 mt-1">--</p>
         <p id="brent-time" class="text-xs text-gray-500 mt-1"></p>
@@ -88,7 +88,7 @@
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6">
         <div>
           <h2 class="text-lg font-bold text-white">Today's AI Trade Ideas</h2>
-          <p class="text-xs text-gray-400">One idea per benchmark per day (UTC). Evaluated automatically against hourly prices after the day ends.</p>
+          <p class="text-xs text-gray-400">One idea per benchmark per day (UTC). Evaluated automatically against 5-minute prices after the day ends.</p>
         </div>
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
           Paper trading only
@@ -140,7 +140,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center justify-between mb-4 gap-4">
         <div>
           <h3 class="text-md font-semibold text-white">All-Time Track Record</h3>
-          <p class="text-xs text-gray-400">Fill, stop-loss and take-profit checked hour by hour. If both are hit in the same hour, it counts as a loss.</p>
+          <p class="text-xs text-gray-400">Fill, stop-loss and take-profit checked on 5-minute bars. If both are hit in the same bar, it counts as a loss.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <div class="bg-gray-900/80 px-3 py-1.5 rounded-lg border border-gray-800"><span class="text-gray-400">Closed trades:</span> <span id="metric-total" class="font-bold text-white">0</span></div>
@@ -178,10 +178,10 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
         <h3 class="text-sm font-semibold text-white">How it works</h3>
-        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from about 30 public news feeds (Google News, Reuters via Google News, OilPrice, Rigzone, EIA, shipping and geopolitics sources), and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
+        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent prices from TradingView (USOIL / UKOIL — the same prices as the chart), collects headlines from about 30 public news feeds (Google News, Reuters via Google News, OilPrice, Rigzone, EIA, shipping and geopolitics sources), and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
         <p>Once per weekday, an AI model (Google Gemini) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
-        <p>After the day ends (UTC), each idea is checked against real hourly prices. Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
-        <p>The chart is a third-party TradingView CFD feed and may differ slightly from the futures prices used for evaluation.</p>
+        <p>After the day ends (UTC), each idea is checked against real 5-minute front-month futures prices (CNBC). Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
+        <p>The price cards update every 3 hours; the chart is live. Small differences (a few cents) between them are normal.</p>
       </div>
       <div id="disclaimer" class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2 border border-rose-500/20">
         <h3 class="text-sm font-semibold text-white">Risk disclaimer</h3>
@@ -193,7 +193,7 @@
     </div>
 
     <footer class="text-center text-xs text-gray-600 pb-4">
-      Data: Yahoo Finance (prices), public RSS feeds (news), TradingView (chart). ·
+      Data: TradingView (prices &amp; chart), CNBC (intraday history), public RSS feeds (news). ·
       <a href="https://github.com/krom00xdev/oil-market-intelligence" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-400">Source code</a>
     </footer>
   </div>

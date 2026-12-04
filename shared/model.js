@@ -9,9 +9,12 @@ export const CHALLENGE = {
   SPREAD: 0.05,           // assumed round-trip cost in $/bbl
 };
 
+// quote: live price (TradingView, matches the chart and CFD brokers)
+// bars:  intraday history used to grade trades (CNBC front-month futures, 5-minute bars)
+// yahoo: backup only (Yahoo's BZ=F is a thin NYMEX contract with bad jumps, so no Yahoo backup for Brent)
 export const SYMBOLS = {
-  WTI:   { yahoo: 'CL=F', tv: 'TVC:USOIL', label: 'WTI Crude' },
-  BRENT: { yahoo: 'BZ=F', tv: 'TVC:UKOIL', label: 'Brent Crude' },
+  WTI:   { quote: 'FX:USOIL', bars: '@CL.1',  yahoo: 'CL=F', tv: 'TVC:USOIL', label: 'WTI Crude' },
+  BRENT: { quote: 'FX:UKOIL', bars: '@LCO.1', yahoo: null,   tv: 'TVC:UKOIL', label: 'Brent Crude' },
 };
 
 export const CLOSED_STATUSES = ['SUCCESSFUL', 'UNSUCCESSFUL'];
@@ -28,7 +31,7 @@ export function utcDateStr(d = new Date()) {
 }
 
 /**
- * Evaluate one signal against hourly OHLC bars.
+ * Evaluate one signal against intraday OHLC bars (5-minute from CNBC, or hourly).
  * bars: [{ t: ms, o, h, l, c }] sorted ascending, covering the signal's target day (UTC).
  * Rules (conservative):
  *  - The order fills only if a bar trades through entry_price.
