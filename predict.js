@@ -1,6 +1,6 @@
 // Step 4: create at most ONE signal per symbol per day (UTC).
 import { GoogleGenAI } from '@google/genai';
-import { getSupabase, sleep } from './lib/node.js';
+import { getSupabase, sleep, withTimeout } from './lib/node.js';
 import { CHALLENGE, SYMBOLS, simulateEquity, utcDateStr, windowStart } from './shared/model.js';
 
 const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
@@ -22,11 +22,11 @@ async function generateWithRetry(prompt, maxRetries = 3) {
   for (const model of SIGNAL_MODELS) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        const response = await ai.models.generateContent({ model, contents: prompt });
+        const response = await withTimeout(ai.models.generateContent({ model, contents: prompt }), 90000, `Gemini ${model}`);
         if (response?.text) return { text: response.text, model };
       } catch (err) {
         const msg = String(err?.message || err || '');
-        const transient = [503, 429].includes(err?.status) || /503|429|UNAVAILABLE|high demand/.test(msg);
+        const transient = [503, 429].includes(err?.status) || /503|429|UNAVAILABLE|high demand|timed out/.test(msg);
         console.warn(`[${model}] attempt ${attempt}/${maxRetries} failed: ${msg}`);
         if (transient && attempt < maxRetries) { await sleep(1500 * 2 ** (attempt - 1)); continue; }
         break;

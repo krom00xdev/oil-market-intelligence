@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import Parser from 'rss-parser';
-import { getSupabase } from './lib/node.js';
+import { getSupabase, withTimeout } from './lib/node.js';
 
 const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 if (!geminiKey) {
@@ -115,10 +115,10 @@ ${numberedList}
   for (const model of models) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: prompt,
-        });
+        const response = await withTimeout(
+          ai.models.generateContent({ model, contents: prompt }),
+          60000, `Gemini ${model}`
+        );
 
         const raw = (response?.text || '').trim();
         const cleaned = raw.replace(/```json|```/g, '').trim();
@@ -140,7 +140,8 @@ ${numberedList}
           msg.includes('503') ||
           msg.includes('429') ||
           msg.includes('UNAVAILABLE') ||
-          msg.includes('high demand');
+          msg.includes('high demand') ||
+          msg.includes('timed out');
 
         if (isTransient && attempt < maxRetries) {
           await sleep(1200 * Math.pow(2, attempt - 1));
@@ -164,7 +165,7 @@ async function runPipeline() {
       console.log(`Fetching feed [${feedConfig.category}]: ${feedConfig.name}`);
       let feed;
       try {
-        feed = await parser.parseURL(feedConfig.url);
+        feed = await withTimeout(parser.parseURL(feedConfig.url), 20000, `RSS ${feedConfig.name}`);
       } catch (feedErr) {
         console.warn(`Could not reach RSS endpoint for ${feedConfig.name}: ${feedErr.message || feedErr}`);
         continue;

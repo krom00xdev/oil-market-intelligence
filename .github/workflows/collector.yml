@@ -13,6 +13,7 @@ concurrency:
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       # Writes need the service_role key (the public key is read-only after supabase/setup.sql)
@@ -35,16 +36,20 @@ jobs:
         run: npm install
 
       - name: 1. Collect prices
+        timeout-minutes: 3
         run: node prices.js
         continue-on-error: true
 
       - name: 2. Collect & score news
+        timeout-minutes: 15
         run: node index.js
         continue-on-error: true
 
       - name: 3. Evaluate finished signals
+        timeout-minutes: 5
         run: node evaluate.js
         continue-on-error: true
 
       - name: 4. Generate today's signals (once per day)
+        timeout-minutes: 5
         run: node predict.js
