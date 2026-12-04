@@ -11,14 +11,14 @@ if (!geminiKey) {
 
 const supabase = getSupabase();
 const ai = new GoogleGenAI({ apiKey: geminiKey });
-const SIGNAL_MODELS = (process.env.GEMINI_SIGNAL_MODELS || 'gemini-3.8-flash')
+const SIGNAL_MODELS = (process.env.GEMINI_SIGNAL_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite')
   .split(',').map(s => s.trim()).filter(Boolean);
 // Barrels per 1.00 lot at your broker (often 100 or 1000 for USOIL/UKOIL CFDs)
 const LOT_SIZE_BBL = Number(process.env.LOT_SIZE_BBL || 1000);
 const MAX_PRICE_AGE_HOURS = 6;
 const MIN_SENTIMENT_FOR_FALLBACK = 0.08;
 
-async function generateWithRetry(prompt, maxRetries = 3) {
+async function generateWithRetry(prompt, maxRetries = 2) {
   for (const model of SIGNAL_MODELS) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -185,4 +185,6 @@ Return ONLY a JSON array, no markdown:
   console.log(`7-day simulated equity: $${equity.toFixed(2)} (${sim.trades} closed trades)`);
 }
 
-run().catch(err => { console.error('Predict error:', err); process.exit(1); });
+run()
+  .then(() => process.exit())
+  .catch(err => { console.error('Predict error:', err); process.exit(1); });

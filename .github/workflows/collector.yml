@@ -51,5 +51,5 @@ jobs:
         continue-on-error: true
 
       - name: 4. Generate today's signals (once per day)
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: node predict.js

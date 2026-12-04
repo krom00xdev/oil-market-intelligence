@@ -246,7 +246,9 @@ async function runPipeline() {
   console.log('Main ingestion pipeline complete.');
 }
 
-runPipeline().catch(err => {
-  console.error('Fatal ingestion error:', err);
-  process.exit(1);
-});
+runPipeline()
+  .then(() => process.exit())
+  .catch(err => {
+    console.error('Fatal ingestion error:', err);
+    process.exit(1);
+  });
