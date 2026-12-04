@@ -94,10 +94,10 @@ async function run() {
   const { data: news } = await supabase
     .from('oil_news').select('title, source, sentiment_score')
     .neq('sentiment_score', 0)   // ignore headlines scored as not oil-relevant
-    .order('published_at', { ascending: false }).limit(25);
+    .order('published_at', { ascending: false }).limit(40);
   const avgSentiment = news?.length
     ? news.reduce((sum, n) => sum + Number(n.sentiment_score || 0), 0) / news.length : 0;
-  const headlines = (news || []).slice(0, 12)
+  const headlines = (news || []).slice(0, 30)
     .map(n => `[${Number(n.sentiment_score || 0).toFixed(2)}] ${n.title} (${n.source})`).join('\n');
 
   // 4. Current 7-day equity, from evaluated results
@@ -112,7 +112,7 @@ async function run() {
   const prompt = `
 You are a disciplined intraday crude oil analyst. Produce today's (${today}, UTC) trade plan.
 ${priceLines}
-Rolling sentiment of last 25 oil-relevant headlines: ${avgSentiment.toFixed(2)} (-1 bearish … +1 bullish)
+Rolling sentiment of last 40 oil-relevant headlines: ${avgSentiment.toFixed(2)} (-1 bearish … +1 bullish)
 
 Latest headlines (score in brackets):
 ${headlines || 'No recent headlines.'}

@@ -178,7 +178,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
         <h3 class="text-sm font-semibold text-white">How it works</h3>
-        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from public RSS feeds, and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
+        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from about 30 public news feeds (Google News, Reuters via Google News, OilPrice, Rigzone, EIA, shipping and geopolitics sources), and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
         <p>Once per weekday, an AI model (Google Gemini) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
         <p>After the day ends (UTC), each idea is checked against real hourly prices. Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
         <p>The chart is a third-party TradingView CFD feed and may differ slightly from the futures prices used for evaluation.</p>
@@ -287,7 +287,7 @@
     // ---------- news ----------
     async function loadNews() {
       const { data } = await sb.from('oil_news').select('title, url, source, category, published_at, sentiment_score, created_at')
-        .order('published_at', { ascending: false }).limit(30);
+        .order('published_at', { ascending: false }).limit(60);
       const items = data || [];
       const box = $('news-container');
       if (!items.length) { box.innerHTML = '<p class="text-sm text-gray-400">No news articles yet.</p>'; return null; }
@@ -302,7 +302,7 @@
       const color = avg > 0.08 ? 'text-emerald-400' : avg < -0.08 ? 'text-rose-400' : 'text-gray-400';
       $('market-bias').innerHTML = `Bias: <span class="${color} font-semibold">${label}</span>`;
 
-      box.innerHTML = items.slice(0, 8).map(item => {
+      box.innerHTML = items.slice(0, 12).map(item => {
         const s = Number(item.sentiment_score || 0);
         const cls = s > 0.1 ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                   : s < -0.1 ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' : 'text-gray-400 bg-gray-800/50 border-gray-700';
