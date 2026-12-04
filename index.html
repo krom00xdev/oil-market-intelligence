@@ -179,7 +179,7 @@
       <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
         <h3 class="text-sm font-semibold text-white">How it works</h3>
         <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from public RSS feeds, and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
-        <p>Once per weekday, an AI model (Claude or Gemini — the model name is shown in each idea) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
+        <p>Once per weekday, an AI model (Google Gemini) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
         <p>After the day ends (UTC), each idea is checked against real hourly prices. Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
         <p>The chart is a third-party TradingView CFD feed and may differ slightly from the futures prices used for evaluation.</p>
       </div>
