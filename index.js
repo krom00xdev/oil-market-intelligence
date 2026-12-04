@@ -41,7 +41,6 @@ const FEEDS = [
   { category: 'Oil Markets',        name: 'Yahoo Finance (CL=F, BZ=F)', url: 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=CL=F,BZ=F&region=US&lang=en-US', focus: false, max: 15 },
   { category: 'Oil Markets',        name: 'CNBC Oil',                url: 'https://search.cnbc.com/rs/search/combinednews/rss?partnerId=wrnt&keywords=oil', focus: true, max: 8 },
   { category: 'OPEC & Production',  name: 'Rigzone',                 url: 'https://www.rigzone.com/news/rss/rigzone_latest.aspx', focus: true, max: 10 },
-  { category: 'OPEC & Production',  name: 'World Oil',               url: 'https://www.worldoil.com/rss?feed=news', focus: true, max: 8 },
   { category: 'OPEC & Production',  name: 'Oil & Gas Journal',       url: 'https://www.ogj.com/__rss/website-scheduled-content.xml?input=%7B%22sectionAlias%22%3A%22general-interest%22%7D', focus: true, max: 8 },
   { category: 'Official Data',      name: 'EIA Today in Energy',     url: 'https://www.eia.gov/rss/todayinenergy.xml', focus: false, max: 5 },
   { category: 'Oil Markets',        name: 'Natural Gas Intelligence', url: 'https://www.naturalgasintel.com/feed/', focus: false, max: 6 },
@@ -236,7 +235,8 @@ async function runPipeline() {
       }
 
       const ts = Date.parse(item.isoDate || item.pubDate || '');
-      if (Number.isFinite(ts) && Date.now() - ts > MAX_ITEM_AGE_HOURS * 3600000) continue;
+      // Undated items would look brand-new and crowd out real news — skip them
+      if (!Number.isFinite(ts) || Date.now() - ts > MAX_ITEM_AGE_HOURS * 3600000) continue;
       if (!isRelevantToOil(title, feedConfig)) continue;
 
       const key = normTitle(title);
