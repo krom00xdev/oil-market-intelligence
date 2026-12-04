@@ -60,7 +60,7 @@
       </div>
 
       <div class="glass-card p-6 rounded-2xl">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">News Sentiment <span class="normal-case font-normal text-gray-500">· last 20 headlines</span></h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">News Sentiment <span class="normal-case font-normal text-gray-500">· recent oil-relevant headlines</span></h3>
         <p id="sentiment-score" class="text-3xl font-extrabold mt-2 text-blue-400">--</p>
         <p id="market-bias" class="text-sm text-gray-300 mt-1">Bias: <span class="text-gray-400 font-semibold">--</span></p>
       </div>
@@ -102,7 +102,7 @@
     <!-- News Feed -->
     <div class="glass-card p-6 rounded-2xl">
       <h2 class="text-lg font-bold text-white mb-1">Energy &amp; Geopolitical News Feed</h2>
-      <p class="text-xs text-gray-400 mb-4">Each headline is scored by AI from −1 (bearish for oil) to +1 (bullish for oil).</p>
+      <p class="text-xs text-gray-400 mb-4">Each headline is scored by AI from −1 (bearish for oil) to +1 (bullish for oil). Headlines with no clear effect on oil score 0 and are left out of the average.</p>
       <div id="news-container" class="space-y-3">
         <p class="text-sm text-gray-400">Loading latest energy news…</p>
       </div>
@@ -178,8 +178,8 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
         <h3 class="text-sm font-semibold text-white">How it works</h3>
-        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from public RSS feeds, and scores each headline with an AI model.</p>
-        <p>Once per weekday, an AI model proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
+        <p>Every 3 hours a GitHub Action stores WTI &amp; Brent front-month futures prices, collects headlines from public RSS feeds, and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
+        <p>Once per weekday, an AI model (Claude or Gemini — the model name is shown in each idea) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
         <p>After the day ends (UTC), each idea is checked against real hourly prices. Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
         <p>The chart is a third-party TradingView CFD feed and may differ slightly from the futures prices used for evaluation.</p>
       </div>
@@ -287,12 +287,14 @@
     // ---------- news ----------
     async function loadNews() {
       const { data } = await sb.from('oil_news').select('title, url, source, category, published_at, sentiment_score, created_at')
-        .order('published_at', { ascending: false }).limit(20);
+        .order('published_at', { ascending: false }).limit(30);
       const items = data || [];
       const box = $('news-container');
       if (!items.length) { box.innerHTML = '<p class="text-sm text-gray-400">No news articles yet.</p>'; return null; }
 
-      const avg = items.reduce((s, i) => s + Number(i.sentiment_score || 0), 0) / items.length;
+      // Headlines scored 0 are "not oil-relevant" and don't count in the average
+      const relevant = items.filter(i => Number(i.sentiment_score || 0) !== 0);
+      const avg = relevant.length ? relevant.reduce((s, i) => s + Number(i.sentiment_score), 0) / relevant.length : 0;
       const scoreEl = $('sentiment-score');
       scoreEl.textContent = signed(avg);
       scoreEl.className = `text-3xl font-extrabold mt-2 ${avg > 0.08 ? 'text-emerald-400' : avg < -0.08 ? 'text-rose-400' : 'text-blue-400'}`;
@@ -310,7 +312,7 @@
               <a href="${esc(safeUrl(item.url))}" target="_blank" rel="noopener noreferrer" class="font-semibold text-white hover:text-blue-400 transition text-sm">${esc(item.title)}</a>
               <p class="text-xs text-gray-400 mt-1">${esc(item.source)}${item.category ? ' · ' + esc(item.category) : ''} · ${esc(fmtDateTime(item.published_at))}</p>
             </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border ${cls}">Score: ${signed(s)}</span>
+            <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium border ${cls}">${s === 0 ? 'Not oil-relevant' : 'Score: ' + signed(s)}</span>
           </div>`;
       }).join('');
 

@@ -4,13 +4,16 @@ import { getSupabase, sleep } from './lib/node.js';
 import { CHALLENGE, SYMBOLS, simulateEquity, utcDateStr, windowStart } from './shared/model.js';
 
 const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-if (!geminiKey) {
-  console.error('Missing GEMINI_API_KEY (or GOOGLE_API_KEY).');
+// Optional: Claude (Anthropic API). If this key is set, Claude is tried first and Gemini is the backup.
+const anthropicKey = process.env.ANTHROPIC_API_KEY;
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+if (!geminiKey && !anthropicKey) {
+  console.error('Missing GEMINI_API_KEY or ANTHROPIC_API_KEY.');
   process.exit(1);
 }
 
 const supabase = getSupabase();
-const ai = new GoogleGenAI({ apiKey: geminiKey });
+const ai = geminiKey ? new GoogleGenAI({ apiKey: geminiKey }) : null;
 const SIGNAL_MODELS = (process.env.GEMINI_SIGNAL_MODELS || 'gemini-3.8-flash')
   .split(',').map(s => s.trim()).filter(Boolean);
 // Barrels per 1.00 lot at your broker (often 100 or 1000 for USOIL/UKOIL CFDs)
@@ -18,7 +21,49 @@ const LOT_SIZE_BBL = Number(process.env.LOT_SIZE_BBL || 1000);
 const MAX_PRICE_AGE_HOURS = 6;
 const MIN_SENTIMENT_FOR_FALLBACK = 0.08;
 
+async function generateWithClaude(prompt, maxRetries = 3) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': anthropicKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: ANTHROPIC_MODEL,
+          max_tokens: 1024,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = body?.error?.message || `HTTP ${res.status}`;
+        console.warn(`[${ANTHROPIC_MODEL}] attempt ${attempt}/${maxRetries} failed: ${msg}`);
+        if ([429, 500, 502, 503, 529].includes(res.status) && attempt < maxRetries) {
+          await sleep(2000 * 2 ** (attempt - 1));
+          continue;
+        }
+        return null;
+      }
+      const text = (body.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      if (text) return { text, model: ANTHROPIC_MODEL };
+    } catch (err) {
+      console.warn(`[${ANTHROPIC_MODEL}] attempt ${attempt}/${maxRetries} error: ${err.message}`);
+      if (attempt < maxRetries) await sleep(2000 * 2 ** (attempt - 1));
+    }
+  }
+  return null;
+}
+
 async function generateWithRetry(prompt, maxRetries = 3) {
+  if (anthropicKey) {
+    const out = await generateWithClaude(prompt);
+    if (out) return out;
+    console.warn('Claude unavailable — trying Gemini.');
+  }
+  if (!ai) return null;
   for (const model of SIGNAL_MODELS) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -93,6 +138,7 @@ async function run() {
   // 3. News + sentiment
   const { data: news } = await supabase
     .from('oil_news').select('title, source, sentiment_score')
+    .neq('sentiment_score', 0)   // ignore headlines scored as not oil-relevant
     .order('published_at', { ascending: false }).limit(25);
   const avgSentiment = news?.length
     ? news.reduce((sum, n) => sum + Number(n.sentiment_score || 0), 0) / news.length : 0;
@@ -111,7 +157,7 @@ async function run() {
   const prompt = `
 You are a disciplined intraday crude oil analyst. Produce today's (${today}, UTC) trade plan.
 ${priceLines}
-Rolling sentiment of last 25 headlines: ${avgSentiment.toFixed(2)} (-1 bearish … +1 bullish)
+Rolling sentiment of last 25 oil-relevant headlines: ${avgSentiment.toFixed(2)} (-1 bearish … +1 bullish)
 
 Latest headlines (score in brackets):
 ${headlines || 'No recent headlines.'}

@@ -102,7 +102,8 @@ For each numbered headline below, return a sentiment score from -1.00 (strongly 
 Rules:
 - Supply disruptions, attacks, sanctions, OPEC cuts, inventory draws, or bullish demand = positive (+0.15 to +0.90).
 - New supply/bidding rounds, output hikes, demand slowdowns, peace/ceasefire deals, or inventory builds = negative (-0.15 to -0.90).
-- Only return 0.00 if completely unrelated to oil, energy, macro economy, or geopolitics.
+- Return exactly 0.00 when the headline has no clear, direct effect on crude oil prices
+  (e.g. solar/EV/storage product news, company PR, local politics, unrelated markets). Do not guess.
 Return ONLY a valid JSON array of numbers in the exact same order, e.g. [0.45, -0.35, 0.15].
 
 Headlines:
@@ -126,8 +127,8 @@ ${numberedList}
           const arr = JSON.parse(jsonMatch[0]);
           if (Array.isArray(arr) && arr.length === items.length) {
             return items.map((item, i) => {
-              const parsed = clampScore(Number(arr[i]));
-              return parsed !== 0 ? parsed : heuristicOilScore(item.title);
+              // 0 is a valid answer ("not relevant to oil") — keep it
+              return clampScore(Number(arr[i]));
             });
           }
         }
@@ -228,33 +229,10 @@ async function runPipeline() {
     }
   }
 
-  // Re-score up to 40 existing 0.00 rows in batches of 10
-  const { data: zeroRows, error: zeroError } = await supabase
-    .from('oil_news')
-    .select('id, title, source')
-    .eq('sentiment_score', 0)
-    .order('published_at', { ascending: false })
-    .limit(40);
-
-  if (!zeroError && zeroRows && zeroRows.length > 0) {
-    for (let i = 0; i < zeroRows.length; i += 10) {
-      const batch = zeroRows.slice(i, i + 10);
-      const rescored = await scoreBatchWithGemini(batch);
-      for (let j = 0; j < batch.length; j++) {
-        const nextScore = rescored[j];
-        if (nextScore !== 0) {
-          await supabase
-            .from('oil_news')
-            .update({ sentiment_score: nextScore })
-            .eq('id', batch[j].id);
-        }
-      }
-    }
-  }
-
   const { data: recentNews, error: recentError } = await supabase
     .from('oil_news')
     .select('sentiment_score')
+    .neq('sentiment_score', 0)
     .order('published_at', { ascending: false })
     .limit(30);
 
