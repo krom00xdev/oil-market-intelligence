@@ -13,3 +13,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-prices.js
+      - run: node scripts/analyze-volatility.js
