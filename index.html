@@ -88,7 +88,7 @@
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6">
         <div>
           <h2 class="text-lg font-bold text-white">Today's AI Trade Ideas</h2>
-          <p class="text-xs text-gray-400">One idea per benchmark per day (UTC). Evaluated automatically against 5-minute prices after the day ends.</p>
+          <p class="text-xs text-gray-400">At most one idea per day (UTC), only at 60%+ confidence. Evaluated automatically against 5-minute prices after the day ends.</p>
         </div>
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
           Paper trading only
@@ -179,7 +179,8 @@
       <div class="glass-card p-6 rounded-2xl text-xs text-gray-400 space-y-2">
         <h3 class="text-sm font-semibold text-white">How it works</h3>
         <p>Every 3 hours a GitHub Action stores WTI &amp; Brent prices from TradingView (USOIL / UKOIL — the same prices as the chart), collects headlines from about 30 public news feeds (Google News, Reuters via Google News, OilPrice, Rigzone, EIA, shipping and geopolitics sources), and scores each headline with an AI model. Off-topic headlines score 0 and are ignored.</p>
-        <p>Once per weekday, an AI model (Google Gemini) proposes at most one idea per benchmark — or none if the evidence is mixed. If the model is unavailable, a simple rule-based fallback is used and labelled <em>Fallback</em>.</p>
+        <p>Once per weekday morning (UTC), Google Gemini reviews the news <em>and</em> the recent price action (daily bars, trend, 20-day range, volatility) and picks BUY, SELL or no trade with a confidence score. Only ideas at 60%+ confidence are taken, and if WTI and Brent point the same way only one is traded, because they move together.</p>
+        <p>Entry is at the market price. Stop-loss and target are set from volatility, not fixed dollar amounts: stop = 0.6× and target = 1.2× the average daily range (ATR14), a 2:1 reward-to-risk. If Gemini is unavailable, a simple rule trades only when news sentiment and the 5-day trend agree, labelled <em>Fallback</em>.</p>
         <p>After the day ends (UTC), each idea is checked against real 5-minute front-month futures prices (CNBC). Only price bars after the idea was published count. Results are shown in <strong>R</strong> (multiples of the amount risked) after a $0.05/bbl spread.</p>
         <p>The price cards update every 3 hours; the chart is live. Small differences (a few cents) between them are normal.</p>
       </div>
@@ -357,7 +358,7 @@
             </div>
             <p class="text-xs text-gray-400 mt-2 italic">${esc(sig.reasoning)}</p>
           </div>`;
-      }).join('') : '<p class="text-sm text-gray-400 md:col-span-2">No trade ideas today (weekend, mixed evidence, or not generated yet).</p>';
+      }).join('') : '<p class="text-sm text-gray-400 md:col-span-2">No trade today — the model only trades when news and price action agree (or it's the weekend / before 04:00 UTC).</p>';
 
       // All-time stats
       const all = simulateEquity(signals);
