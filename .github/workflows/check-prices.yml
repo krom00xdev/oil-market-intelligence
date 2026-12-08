@@ -14,3 +14,13 @@ jobs:
           node-version: '22'
       - run: node scripts/check-prices.js
       - run: node scripts/analyze-volatility.js
+      - run: npm install
+      - name: Dry run of the signal generator (prints, saves nothing)
+        run: node predict.js
+        env:
+          DRY_RUN: '1'
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}

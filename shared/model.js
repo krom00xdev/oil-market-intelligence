@@ -60,9 +60,11 @@ export function evaluateSignal(sig, bars, spread = CHALLENGE.SPREAD) {
 
   const toR = (exit) => ((isBuy ? exit - entry : entry - exit) - spread) / risk;
 
+  // Small tolerance: entry comes from the CFD quote, bars are futures (a few cents apart)
+  const tol = Math.max(0.10, risk * 0.05);
   let fillIdx = -1;
   for (let i = 0; i < bars.length; i++) {
-    if (bars[i].l <= entry && bars[i].h >= entry) { fillIdx = i; break; }
+    if (bars[i].l - tol <= entry && bars[i].h + tol >= entry) { fillIdx = i; break; }
   }
   if (fillIdx === -1) {
     return { status: 'NOT_FILLED', filledAt: null, exitPrice: null, pnlR: 0, note: 'Entry price never reached' };
